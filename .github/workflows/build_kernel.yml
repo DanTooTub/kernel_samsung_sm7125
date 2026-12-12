@@ -41,6 +41,7 @@ jobs:
 
       - name: Install build tools
         run: |
+          sudo apt-get update
           sudo apt-get install -y \
             build-essential \
             git \
@@ -48,11 +49,22 @@ jobs:
             unzip \
             wget \
             zip \
-            zstd
+            zstd \
+            patch
+
+      - name: Apply SUSFS patches
+        run: |
+          patch -p1 --batch --forward < 50_add_susfs_in_kernel-4.14.patch
+
+          if [ -d "KernelSU-Next" ]; then
+            patch -p1 --batch --forward -d KernelSU-Next < 10_enable_susfs_for_ksu_next.patch
+          elif [ -d "drivers/kernelsu" ]; then
+            patch -p1 --batch --forward -d drivers/kernelsu < 10_enable_susfs_for_ksu_next.patch
+          fi
 
       - name: Download prebuilt Google clang
         run: |
-          wget -O llvm-aosp.tar.gz https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/mirror-goog-main-llvm-toolchain-source/clang-r596125.tar.gz
+          wget -O llvm-aosp.tar.gz https://googlesource.com
           mkdir llvm-aosp; cd llvm-aosp
           tar -xzf ../llvm-aosp.tar.gz
           rm ../llvm-aosp.tar.gz
@@ -60,11 +72,11 @@ jobs:
 
       - name: Download mkbootimg repo from AOSP
         run: |
-          git clone --depth=1 https://android.googlesource.com/platform/system/tools/mkbootimg
+          git clone --depth=1 https://googlesource.com
 
       - name: Download stock ramdisk for boot image creation
         run: |
-          git clone --depth=1 https://github.com/frstprjkt/boot_samsung_sm7125 -b ramdisk boot
+          git clone --depth=1 https://github.com -b ramdisk boot
 
       - name: Build kernel
         run: |
@@ -103,7 +115,7 @@ jobs:
           : > version.txt
           echo "**Kernel version:** $(cat artifacts/kernel.release-a52q)  " >> version.txt
           echo >> version.txt
-          echo "**Kernel source:** [${{ github.sha }}](https://github.com/frstprjkt/valeryn_samsung_sm7125/tree/${{ github.sha }})" >> version.txt
+          echo "**Kernel source:** ${{ github.sha }}" >> version.txt
 
           if [ -n "${{ github.event.inputs.changelog }}" ]; then
             echo >> version.txt

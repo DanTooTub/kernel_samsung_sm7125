@@ -27,6 +27,9 @@
 #include <asm/tlb.h>
 #include <asm/tlbflush.h>
 #include "internal.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#endif
 
 #ifdef CONFIG_ZRAM_LRU_WRITEBACK
 #include <linux/delay.h>
